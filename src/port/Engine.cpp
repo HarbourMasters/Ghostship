@@ -1760,6 +1760,8 @@ void GameEngine::HandleAudioThread() {
 
         int samples_left = AudioPlayerBuffered();
         u32 num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
+        const u32 stereo_frames = num_audio_samples * NUM_AUDIO_CHANNELS;
+        const u32 sample_count = stereo_frames * 2;
 
         const float music_vol = CVarGetInteger("gSettings.Volume.MainMusic", 100) / 100.0f;
         const float sfx_vol = CVarGetInteger("gSettings.Volume.SFX", 100) / 100.0f;
@@ -1773,14 +1775,14 @@ void GameEngine::HandleAudioThread() {
 
         float master_vol = CVarGetInteger("gSettings.Volume.Master", 100) / 100.0f;
 
-        for (u32 i = 0; i < SAMPLES_PER_FRAME; i++) {
+        for (u32 i = 0; i < sample_count; i++) {
             audio_buffer[i] = static_cast<s16>(audio_buffer[i] * master_vol);
         }
 
-        ModSound::Mix(audio_buffer, num_audio_samples * 2, master_vol * music_vol, master_vol * sfx_vol);
-        ModAudio_MixInto(audio_buffer, num_audio_samples * 2);
+        ModSound::Mix(audio_buffer, stereo_frames, master_vol * music_vol, master_vol * sfx_vol);
+        ModAudio_MixInto(audio_buffer, stereo_frames);
 
-        AudioPlayerPlayFrame((u8*)audio_buffer, 2 * num_audio_samples * 4);
+        AudioPlayerPlayFrame(reinterpret_cast<u8*>(audio_buffer), sample_count * sizeof(*audio_buffer));
 
         audio.processing = false;
         audio.cv_from_thread.notify_one();
