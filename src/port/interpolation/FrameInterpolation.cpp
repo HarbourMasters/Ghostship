@@ -3,6 +3,7 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
+#include <utility>
 #include <math.h>
 #include <string.h>
 #include "port/Engine.h"
@@ -992,7 +993,7 @@ FrameInterpolationResult FrameInterpolation_Interpolate(float step) {
         ctx.dl_replacements[sCurSnow.dl] = out_dl;
     }
 
-    return { ctx.mtx_replacements, ctx.dl_replacements };
+    return { std::move(ctx.mtx_replacements), std::move(ctx.dl_replacements) };
 }
 
 bool camera_interpolation = true;
