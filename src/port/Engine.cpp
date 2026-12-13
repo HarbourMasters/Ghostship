@@ -23,6 +23,7 @@
 #include "port/importer/DialogFactory.h"
 #include "port/importer/DictionaryFactory.h"
 #include "port/importer/ResourceType.h"
+#include "port/importer/VertexFactory.h"
 #include "port/interpolation/FrameInterpolation.h"
 #include "audio/GameAudio.h"
 #include "texts_table.h"
@@ -695,7 +696,7 @@ void GameEngine::FinishInit() {
                                     "RawTexture", static_cast<uint32_t>(SM64::ResourceType::RawTexture), 0);
     loader->RegisterResourceFactory(std::make_shared<MK64::ResourceFactoryBinaryRawTextureV1>(), RESOURCE_FORMAT_BINARY,
                                     "RawTexture", static_cast<uint32_t>(SM64::ResourceType::RawTexture), 1);
-    loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryBinaryVertexV0>(), RESOURCE_FORMAT_BINARY,
+    loader->RegisterResourceFactory(std::make_shared<SM64::VertexFactoryV0>(), RESOURCE_FORMAT_BINARY,
                                     "Vertex", static_cast<uint32_t>(Fast::ResourceType::Vertex), 0);
     loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryXMLVertexV0>(), RESOURCE_FORMAT_XML, "Vertex",
                                     static_cast<uint32_t>(Fast::ResourceType::Vertex), 0);
