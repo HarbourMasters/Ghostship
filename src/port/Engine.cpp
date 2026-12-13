@@ -24,6 +24,7 @@
 #include "port/importer/DictionaryFactory.h"
 #include "port/importer/ResourceType.h"
 #include "port/importer/VertexFactory.h"
+#include "port/importer/WallDisplayListFactory.h"
 #include "port/interpolation/FrameInterpolation.h"
 #include "audio/GameAudio.h"
 #include "texts_table.h"
@@ -643,6 +644,27 @@ static void ReportLoad(const std::shared_ptr<Ship::ScriptLoader>& scripts) {
 }
 #endif
 
+static bool HasStockFortressWalls() {
+    // Texture packs can keep the wall cue. A mod replacing any part of the
+    // wall mesh, its lights or its drawing commands owns the entire effect.
+    const auto wallArchives = ShipCompat::GetResourceManager()->GetArchiveManager()->GetArchives();
+    const auto gamePath = Ship::Context::LocateFileAcrossAppDirs("sm64.o2r", "sm64");
+    bool stockWalls = false;
+    for (const auto& archive : *wallArchives) {
+        const bool game = archive->GetPath() == gamePath;
+        stockWalls |= game;
+        for (const char* part : { "vertex_0700F0A0", "vertex_0700F0D0", "vertex_0700F238", "vertex_0700F268",
+                                  "lights_0700F088", "lights_0700F220", "dl_0700F130", "dl_0700F170", "dl_0700F1A8",
+                                  "dl_0700F2C8", "dl_0700F308", "dl_0700F340" }) {
+            const std::string path = std::string("levels/wf/wf_seg7_") + part;
+            if (archive->HasFile(path) != game || archive->HasFile("alt/" + path)) {
+                return false;
+            }
+        }
+    }
+    return stockWalls;
+}
+
 void GameEngine::FinishInit() {
     spdlog::set_pattern("[%H:%M:%S.%e] [%s:%#] [%l] %v");
     SPDLOG_INFO("Starting Ghostship version {} (Branch: {} | Commit: {})", (char*)gBuildVersion, (char*)gGitBranch,
@@ -700,7 +722,7 @@ void GameEngine::FinishInit() {
                                     "Vertex", static_cast<uint32_t>(Fast::ResourceType::Vertex), 0);
     loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryXMLVertexV0>(), RESOURCE_FORMAT_XML, "Vertex",
                                     static_cast<uint32_t>(Fast::ResourceType::Vertex), 0);
-    loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryBinaryDisplayListV0>(),
+    loader->RegisterResourceFactory(std::make_shared<SM64::WallDisplayListFactory>(HasStockFortressWalls()),
                                     RESOURCE_FORMAT_BINARY, "DisplayList",
                                     static_cast<uint32_t>(Fast::ResourceType::DisplayList), 0);
     loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryXMLDisplayListV0>(), RESOURCE_FORMAT_XML,
