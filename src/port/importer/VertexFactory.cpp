@@ -3,6 +3,7 @@
 #include <libultraship/libultra/gbi.h>
 #include <algorithm>
 #include <array>
+#include <span>
 #include <string_view>
 
 namespace SM64 {
@@ -19,7 +20,7 @@ struct VertexCorrection {
 // These edges meet in world space after adding the model's level-script
 // position. Apply the correction to duplicate render vertices as well,
 // since each face can have separate texture coordinates and normals.
-constexpr VertexCorrection corrections[] = {
+constexpr VertexCorrection fortressCorrections[] = {
     // Lower slope meets the main fortress at z = 1536 and z = 3840.
     { "07009308", { -255, 282, -1151 }, { -256, 281, -1152 } },
     { "070093F8", { -255, 282, -1151 }, { -256, 281, -1152 } },
@@ -122,6 +123,38 @@ constexpr VertexCorrection corrections[] = {
     { "07003668", { 3226, 1076, -3071 }, { 3226, 1075, -3071 } },
 };
 
+// Matching boundary edges in a single display list differ by one unit.
+// Limit fixes to the original resource and position. Nearby vertices in
+// other meshes can be deliberately separate, even a single unit apart.
+constexpr VertexCorrection levelCorrections[] = {
+    { "levels/bitdw/bitdw_seg7_vertex_070024F8", { 102, 717, -304 }, { 102, 717, -305 } },
+    { "levels/bitdw/bitdw_seg7_vertex_070025D8", { 102, 819, -304 }, { 102, 819, -305 } },
+    { "levels/bitdw/bitdw_seg7_vertex_07002D98", { 466, -1225, -303 }, { 466, -1225, -304 } },
+    { "levels/bitdw/bitdw_seg7_vertex_07003D60", { -1074, 102, 52 }, { -1074, 102, 51 } },
+    { "levels/bitfs/bitfs_seg7_vertex_07006C58", { 256, -152, -511 }, { 256, -153, -511 } },
+    { "levels/bitfs/bitfs_seg7_vertex_07006C58", { 256, -152, 512 }, { 256, -153, 512 } },
+    { "levels/bitfs/bitfs_seg7_vertex_07006D58", { -460, 511, 205 }, { -460, 512, 205 } },
+    { "levels/bitfs/bitfs_seg7_vertex_07009A60", { -1074, -76, -1022 }, { -1074, -76, -1023 } },
+    { "levels/bits/bits_seg7_vertex_07004A00", { 2662, 1485, 716 }, { 2662, 1485, 717 } },
+    { "levels/bits/bits_seg7_vertex_0700EA08", { -844, -460, -1944 }, { -844, -460, -1945 } },
+    { "levels/bits/bits_seg7_vertex_0700EFC8", { -1202, -460, -1534 }, { -1202, -460, -1535 } },
+    { "levels/castle_inside/inside_castle_seg7_vertex_0704E0F8", { -952, 3040, 7334 }, { -952, 3039, 7335 } },
+    { "levels/castle_inside/inside_castle_seg7_vertex_0704E1D8", { 543, 3040, 7334 }, { 543, 3039, 7335 } },
+    { "levels/ccm/ccm_seg7_vertex_070062B0", { -2024, 2560, -1537 }, { -2024, 2560, -1536 } },
+    { "levels/ccm/ccm_seg7_vertex_070072E0", { 5990, -4607, -3076 }, { 5989, -4607, -3076 } },
+    { "levels/ccm/ccm_seg7_vertex_07010848", { -1799, 297, 516 }, { -1799, 297, 517 } },
+    { "levels/ccm/ccm_seg7_vertex_07010848", { -1799, 553, 516 }, { -1799, 553, 517 } },
+    { "levels/ccm/ccm_seg7_vertex_07010848", { -1586, 297, 982 }, { -1586, 297, 983 } },
+    { "levels/ccm/ccm_seg7_vertex_07010848", { -1586, 553, 982 }, { -1586, 553, 983 } },
+    { "levels/cotmc/cotmc_seg7_vertex_070034A8", { 363, -312, -5488 }, { 363, -311, -5488 } },
+    { "levels/rr/rr_seg7_vertex_07003758", { -1381, 1229, -613 }, { -1380, 1229, -613 } },
+    { "levels/rr/rr_seg7_vertex_07003758", { -972, 1229, -1433 }, { -971, 1229, -1433 } },
+    { "levels/rr/rr_seg7_vertex_07003758", { -972, 1229, -409 }, { -971, 1229, -409 } },
+    { "levels/sl/sl_seg7_vertex_07003EF0", { 1379, 2816, -1029 }, { 1379, 2816, -1030 } },
+    { "levels/sl/sl_seg7_vertex_07007480", { 2116, 1998, 862 }, { 2116, 1999, 862 } },
+    { "levels/ttm/ttm_seg7_vertex_0700D398", { -511, -102, -273 }, { -511, -102, -272 } },
+};
+
 } // namespace
 
 std::shared_ptr<Ship::IResource> VertexFactoryV0::ReadResource(std::shared_ptr<Ship::File> file,
@@ -129,12 +162,19 @@ std::shared_ptr<Ship::IResource> VertexFactoryV0::ReadResource(std::shared_ptr<S
     Fast::ResourceFactoryBinaryVertexV0 factory;
     auto resource = factory.ReadResource(file, initData);
     constexpr std::string_view prefix = "levels/wf/wf_seg7_vertex_";
+    if (!resource || !initData || initData->IsCustom) {
+        return resource;
+    }
     const std::string_view path = initData->Path;
-    if (!resource || initData->IsCustom || !path.starts_with(prefix)) {
+    if (!path.starts_with("levels/")) {
         return resource;
     }
 
-    const auto name = path.substr(prefix.size());
+    const bool fortress = path.starts_with(prefix);
+    const auto name = fortress ? path.substr(prefix.size()) : path;
+    const std::span<const VertexCorrection> corrections = fortress
+                                                              ? std::span<const VertexCorrection>(fortressCorrections)
+                                                              : std::span<const VertexCorrection>(levelCorrections);
     auto vertices = std::static_pointer_cast<Fast::Vertex>(resource);
     Vtx* first = nullptr;
     const auto count = vertices->GetPointerSize() / sizeof(Vtx);
