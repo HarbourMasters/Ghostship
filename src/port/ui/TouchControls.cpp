@@ -6,6 +6,10 @@
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <libultraship/libultra/controller.h>
 #include <ship/Context.h>
+#ifdef __IOS__
+#include <ship/controller/controldeck/ControlDeck.h>
+#include <ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.h>
+#endif
 #include <fast/Fast3dGui.h>
 #include <spdlog/spdlog.h>
 
@@ -63,6 +67,7 @@ struct Finger {
 struct OverlayState {
     bool active = false;
     bool menuOpen = false;
+    bool hideGameplayControls = false;
     uint16_t buttons = 0;
     int8_t stickX = 0;
     int8_t stickY = 0;
@@ -473,6 +478,11 @@ extern "C" void TouchControls_ApplyPad(void* pads) {
     sState.active = true;
 
     ComputeLayout(sState);
+#ifdef __IOS__
+    const auto deck = ShipCompat::GetControlDeck();
+    const auto devices = deck ? deck->GetConnectedPhysicalDeviceManager() : nullptr;
+    sState.hideGameplayControls = !sState.editMode && devices && !devices->GetConnectedSDLGamepadsForPort(0).empty();
+#endif
     const std::vector<Finger> fingers = GatherFingers();
 
     // Layout-edit mode: fingers drag widgets instead of driving the game.
@@ -496,7 +506,8 @@ extern "C" void TouchControls_ApplyPad(void* pads) {
     }
     sState.menuDown = menuDownNow;
 
-    if (sState.menuOpen) {
+    // Keep the touch menu button available for controllers without a menu binding.
+    if (sState.menuOpen || sState.hideGameplayControls) {
         sStickFinger = -1;
         return;
     }
@@ -637,7 +648,7 @@ void TouchControlsOverlay::Draw() {
     drawList->AddCircle(sState.menuCenter, sState.menuRadius, IM_COL32(255, 255, 255, 0) | alpha(0.85f), 0, stroke);
     text(sState.menuCenter, sState.menuRadius * 1.1f, "=", IM_COL32(255, 255, 255, 0) | alpha(0.9f));
 
-    if (sState.menuOpen) {
+    if (sState.menuOpen || sState.hideGameplayControls) {
         return;
     }
 
