@@ -86,6 +86,10 @@
 #include <ship/events/Events.h>
 #include <ship/window/FileDrop.h>
 #include <ship/audio/Audio.h>
+#ifdef __IOS__
+#include <atomic>
+#include <ship/audio/SDLAudioPlayer.h>
+#endif
 #include <fast/debug/GfxDebugger.h>
 #ifdef ENABLE_SCRIPTING
 #include <ship/security/Keystore.h>
@@ -201,6 +205,77 @@ static bool IsArchiveGameVersionUnknown(const std::string& otrPath) {
     const uint32_t swapped = BSWAP32(raw);
     return raw != GAME_VERSION_US && raw != GAME_VERSION_JP && swapped != GAME_VERSION_US && swapped != GAME_VERSION_JP;
 }
+
+#ifdef __IOS__
+namespace {
+constexpr unsigned kIOSInactive = 1u << 0;
+constexpr unsigned kIOSAudioSuspendPending = 1u << 1;
+constexpr unsigned kIOSTerminating = 1u << 2;
+std::atomic<unsigned> sIOSLifecycle{ 0 };
+
+int SDLCALL WatchIOSLifecycle(void*, SDL_Event* event) {
+    // UIKit's DidBecomeActive is SDL_APP_DIDENTERFOREGROUND. The earlier
+    // WillEnterForeground notification can arrive before the app is interactive.
+    switch (event->type) {
+        case SDL_APP_WILLENTERBACKGROUND:
+        case SDL_APP_DIDENTERBACKGROUND:
+            sIOSLifecycle.fetch_or(kIOSInactive | kIOSAudioSuspendPending, std::memory_order_relaxed);
+            break;
+        case SDL_APP_TERMINATING:
+            sIOSLifecycle.fetch_or(kIOSTerminating | kIOSAudioSuspendPending, std::memory_order_relaxed);
+            break;
+        case SDL_APP_DIDENTERFOREGROUND:
+            sIOSLifecycle.fetch_and(~kIOSInactive, std::memory_order_relaxed);
+            break;
+    }
+    return 1;
+}
+} // namespace
+
+bool GameEngine::IsIOSActive() {
+    return (sIOSLifecycle.load(std::memory_order_relaxed) & (kIOSInactive | kIOSTerminating)) == 0;
+}
+
+bool GameEngine::IsIOSTerminating() {
+    return (sIOSLifecycle.load(std::memory_order_relaxed) & kIOSTerminating) != 0;
+}
+
+void GameEngine::SyncIOSAudioOutput() {
+    // Call between game frames, after EndAudioFrame has joined the current mix.
+    // SDL's event watch records transitions only and never owns the audio device.
+    static bool needsResume = false;
+    static Uint32 lastAttempt = 0;
+    constexpr Uint32 retryIntervalMs = 500;
+
+    const unsigned lifecycle = sIOSLifecycle.fetch_and(~kIOSAudioSuspendPending, std::memory_order_relaxed);
+    const bool shouldSuspend = (lifecycle & kIOSAudioSuspendPending) != 0;
+    const bool active = (lifecycle & (kIOSInactive | kIOSTerminating)) == 0;
+    const Uint32 now = SDL_GetTicks();
+    if (!shouldSuspend && (!needsResume || !active || now - lastAttempt < retryIntervalMs)) {
+        return;
+    }
+
+    auto audioComponent = ShipCompat::GetAudio();
+    auto player = audioComponent ? std::dynamic_pointer_cast<Ship::SDLAudioPlayer>(audioComponent->GetAudioPlayer())
+                                 : nullptr;
+    if (!player) {
+        needsResume = false;
+        return;
+    }
+
+    if (shouldSuspend) {
+        player->SuspendOutput();
+        needsResume = true;
+        // The audio output may have been closed by an earlier inactive iteration.
+        // Retry immediately on the first active iteration.
+        lastAttempt = now - retryIntervalMs;
+    }
+    if (active) {
+        lastAttempt = now;
+        needsResume = !player->ResumeOutput();
+    }
+}
+#endif
 
 GameEngine::GameEngine() : dictionary(nullptr) {
     this->context = Ship::Context::CreateInstance("Ghostship", "sm64");
@@ -331,6 +406,9 @@ GameEngine::GameEngine() : dictionary(nullptr) {
     GfxDebuggerSetComponent(gfxDebugger);
 
     gsFast3dWindow->Init();
+#ifdef __IOS__
+    SDL_AddEventWatch(WatchIOSLifecycle, nullptr);
+#endif
 
     auto events = std::make_shared<Ship::Events>();
     context->GetChildren().Add(events);
@@ -879,6 +957,17 @@ void GameEngine::RunExtract(int argc, char* argv[]) {
 #endif
     std::shared_ptr<BS::thread_pool> threadPool = std::make_shared<BS::thread_pool>(1);
     while (true) {
+#ifdef __IOS__
+        wnd->HandleEvents();
+        if (!WindowIsRunning() || IsIOSTerminating()) {
+            SDL_DelEventWatch(WatchIOSLifecycle, nullptr);
+            exit(0);
+        }
+        if (!IsIOSActive()) {
+            SDL_Delay(25);
+            continue;
+        }
+#endif
 #ifdef USE_NETWORKING
         auto satellaPhase = Satella::Client::Instance().GetPhase();
         bool satellaActive = satellaPhase == Satella::Phase::Connecting || satellaPhase == Satella::Phase::FetchingKeys;
@@ -1341,7 +1430,9 @@ void GameEngine::RunExtract(int argc, char* argv[]) {
             exit(0);
         }
         // Process window events for resize, mouse, keyboard events
+#ifndef __IOS__
         wnd->HandleEvents();
+#endif
         UIWidgets::Colors themeColor =
             static_cast<UIWidgets::Colors>(CVarGetInteger(CVAR_SETTING("Menu.Theme"), UIWidgets::Colors::LightBlue));
         ImGui::PushStyleColor(ImGuiCol_TitleBgActive, UIWidgets::ColorValues.at(themeColor));
@@ -1685,6 +1776,9 @@ void GameEngine::Create(int argc, char* argv[]) {
 }
 
 void GameEngine::Destroy() {
+#ifdef __IOS__
+    SDL_DelEventWatch(WatchIOSLifecycle, nullptr);
+#endif
     GhostshipGui::Destroy();
     // Persist the window state (fullscreen, size, position) here. GameEngine::Instance is never deleted, so the
     // Ship::Context it holds is never destroyed and the save in Context::~Context never runs on quit.
@@ -1911,6 +2005,11 @@ void GameEngine::RunCommands(Gfx* Commands, const std::vector<FrameInterpolation
 
     // Process window events for resize, mouse, keyboard events
     wnd->HandleEvents();
+#ifdef __IOS__
+    if (!IsIOSActive()) {
+        return;
+    }
+#endif
 
     interpreter->mInterpolationIndex = 0;
     for (const auto& r : replacements) {

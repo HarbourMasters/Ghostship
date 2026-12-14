@@ -5,8 +5,14 @@
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
 #endif
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__IOS__)
 #include <SDL2/SDL.h>
+#endif
+#ifdef __IOS__
+#include "ShipCompat.h"
+#include <ship/window/Window.h>
+#endif
+#ifdef __EMSCRIPTEN__
 #include "port/web/WebUtils.h"
 #endif
 #ifdef __ANDROID__
@@ -83,6 +89,18 @@ int main(int argc, char* argv[]) {
     sound_init();
     thread5_game_loop();
     while (WindowIsRunning()) {
+#ifdef __IOS__
+        // Keep draining events so backgrounded apps can still resume or exit.
+        ShipCompat::GetWindow()->HandleEvents();
+        GameEngine::SyncIOSAudioOutput();
+        if (!WindowIsRunning() || GameEngine::IsIOSTerminating()) {
+            break;
+        }
+        if (!GameEngine::IsIOSActive()) {
+            SDL_Delay(25);
+            continue;
+        }
+#endif
         push_frame();
     }
     GameEngine::Instance->Destroy();
