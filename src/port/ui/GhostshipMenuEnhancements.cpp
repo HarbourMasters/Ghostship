@@ -230,6 +230,11 @@ void GhostshipMenu::AddMenuEnhancements() {
             "Stops Wet-Dry World Heave-Hos from sinking through the floor when water drains past it. "
             "(Takes effect immediately.)"));
 
+    AddWidget(path, "Fix Whomp King Shadow", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_ENHANCEMENT("FixWhompKingShadow"))
+        .RaceDisable(false)
+        .Options(CheckboxOptions().DefaultValue(true).Tooltip("Scales Whomp King's shadow to match his size."));
+
     AddWidget(path, "Fix File Select Button Tilt", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("FixFileSelectButtonTilt"))
         .Options(CheckboxOptions().Tooltip("Straightens the file and menu buttons inside the Score, Copy, Erase, and "
