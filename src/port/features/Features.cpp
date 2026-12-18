@@ -50,6 +50,7 @@ static const Def sDefs[] = {
     { "enhancements.always_show_power_meter", CVAR_ENHANCEMENT("AlwaysShowPowerMeter"), Kind::Toggle, 0 },
     { "enhancements.mirrored_world", CVAR_ENHANCEMENT("Modes.MirroredWorld.Mode"), Kind::Int, 0 },
     { "enhancements.fix_koopa_race_music", CVAR_ENHANCEMENT("FixKoopaRaceMusic"), Kind::Toggle, 0 },
+    { "enhancements.fix_whomp_king_shadow", CVAR_ENHANCEMENT("FixWhompKingShadow"), Kind::Toggle, 0 },
     { "enhancements.fix_heave_ho_sinking", CVAR_ENHANCEMENT("FixHeaveHoSinkingThroughFloor"), Kind::Toggle, 0 },
     { "enhancements.fix_yoshi_dialogue_typo", CVAR_ENHANCEMENT("FixYoshiDialogueTypo"), Kind::Toggle, 0 },
     { "enhancements.fix_file_select_button_tilt", CVAR_ENHANCEMENT("FixFileSelectButtonTilt"), Kind::Toggle, 0 },
