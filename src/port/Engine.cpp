@@ -1342,15 +1342,16 @@ void GameEngine::RunExtract(int argc, char* argv[]) {
         }
         // Process window events for resize, mouse, keyboard events
         wnd->HandleEvents();
+
+        // Skip dropped frames before pushing frame-local ImGui state.
+        if (!wnd->IsFrameReady()) {
+            continue;
+        }
+
         UIWidgets::Colors themeColor =
             static_cast<UIWidgets::Colors>(CVarGetInteger(CVAR_SETTING("Menu.Theme"), UIWidgets::Colors::LightBlue));
         ImGui::PushStyleColor(ImGuiCol_TitleBgActive, UIWidgets::ColorValues.at(themeColor));
         ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, UIWidgets::ColorValues.at(UIWidgets::Colors::DarkGray));
-
-        // Skip dropped frames
-        if (!wnd->IsFrameReady()) {
-            continue;
-        }
         gui->StartDraw();
         gsFast3dWindow->StartFrame();
         gsFast3dWindow->RunGuiOnly();
