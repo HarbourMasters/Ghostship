@@ -6,7 +6,8 @@ concurrency:
 
 jobs:
   clang-format:
-    runs-on: ubuntu-latest
+    # clang-format 14 is no longer packaged by the current ubuntu-latest image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
