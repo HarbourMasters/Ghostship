@@ -98,7 +98,10 @@ Gfx *geo_exec_inside_castle_light(s32 callContext, struct GraphNode *node, UNUSE
             }
 
             generatedNode = (struct GraphNodeGenerated *) node;
-            generatedNode->fnNode.node.flags = (generatedNode->fnNode.node.flags & 0xFF) | 0x500;
+            // The room is traversed before its doors. Composite the beam after both
+            // the near star signs (transparent) and distant signs (transparent decal).
+            generatedNode->fnNode.node.flags =
+                (generatedNode->fnNode.node.flags & 0xFF) | (LAYER_TRANSPARENT_INTER << 8);
 
             gSPDisplayList(displayListHead++, dl_castle_lobby_wing_cap_light);
             gSPEndDisplayList(displayListHead);
