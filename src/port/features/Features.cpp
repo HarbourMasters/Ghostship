@@ -42,6 +42,7 @@ static const Def sDefs[] = {
     { "cheats.play_in_demo", CVAR_CHEAT("PlayInDemo"), Kind::Toggle, 0 },
 
     { "enhancements.disable_draw_distance", CVAR_ENHANCEMENT("DisableDrawDistance"), Kind::Toggle, 0 },
+    { "enhancements.extend_lava_horizon", CVAR_ENHANCEMENT("ExtendLavaHorizon"), Kind::Toggle, 0 },
     { "enhancements.disable_lod", CVAR_ENHANCEMENT("DisableLOD"), Kind::Toggle, 0 },
     { "enhancements.disable_lakitu_cutscene", CVAR_ENHANCEMENT("DisableLakituCutscene"), Kind::Toggle, 0 },
     { "enhancements.disable_peach_cutscene", CVAR_ENHANCEMENT("DisablePeachCutscene"), Kind::Toggle, 0 },

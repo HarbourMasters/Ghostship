@@ -815,6 +815,7 @@ A romhack or a mod can turn off Ghostship features that would break it, or pin t
 | cheats.always_fly_triple_jump, cheats.flying_triple_jump_high_launch | Triple jump flying | 0 |
 | cheats.pause_exit_whenever, cheats.play_in_demo | Exit course anytime, play in the demo | 0 |
 | enhancements.disable_draw_distance, enhancements.disable_lod | Draw distance and level of detail | 0 |
+| enhancements.extend_lava_horizon | Extend the outdoor lava horizon in Lethal Lava Land | 0 |
 | enhancements.disable_lakitu_cutscene, enhancements.disable_peach_cutscene | Skipped cutscenes | 0 |
 | enhancements.select_all_stars, enhancements.star_no_exit | Pick any star, stay in the level after a star | 0 |
 | enhancements.always_show_power_meter | Power meter always shown | 0 |

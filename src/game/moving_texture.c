@@ -2,6 +2,7 @@
 
 #include "sm64.h"
 #include "moving_texture.h"
+#include "port/features/Features.h"
 #include "area.h"
 #include "camera.h"
 #include "rendering_graph_node.h"
@@ -818,13 +819,44 @@ void movtex_write_vertex_index(Vtx *verts, s32 index, s16 *movtexVerts, struct M
     }
 }
 
+// Extend only the stock outdoor Lethal Lava Land grid. Reuse the eight
+// perimeter vertices so the scroll phase and alpha match at the join.
+static Gfx *draw_lava_horizon(Gfx *gfx, const Vtx *floor, Vtx *ring) {
+    static const u8 perimeter[] = { 0, 1, 2, 5, 8, 7, 6, 3 };
+    for (s32 i = 0; i < 8; i++) {
+        ring[i] = floor[perimeter[i]];
+        const s32 x = ring[i].v.ob[0];
+        const s32 z = ring[i].v.ob[2];
+        // Round off the corners. One tile spans 4096 world units.
+        const s32 radius = x && z ? 13824 : 16384;
+        const s32 outerX = x > 0 ? radius : x < 0 ? -radius : 0;
+        const s32 outerZ = z > 0 ? radius : z < 0 ? -radius : 0;
+        make_vertex(ring, i + 8, outerX, 0, outerZ, floor[4].v.tc[0] - outerZ / 4,
+                    floor[4].v.tc[1] - outerX / 4, 255, 255, 255, 0);
+    }
+    gSPVertex(gfx++, VIRTUAL_TO_PHYSICAL2(ring), 16, 0);
+    for (s32 i = 0; i < 8; i++) {
+        const s32 next = (i + 1) % 8;
+        gSP1Triangle(gfx++, i, next, i + 8, 0);
+        gSP1Triangle(gfx++, next, next + 8, i + 8, 0);
+    }
+    return gfx;
+}
+
 /**
  * Generate a displaylist for a MovtexObject.
  * 'attrLayout' is one of MOVTEX_LAYOUT_NOCOLOR and MOVTEX_LAYOUT_COLORED.
  */
 Gfx *movtex_gen_list(s16 *movtexVerts, struct MovtexObject *movtexList, s8 attrLayout) {
     Vtx *verts = alloc_display_list(movtexList->vtx_count * sizeof(*verts));
-    Gfx *gfxHead = alloc_display_list(11 * sizeof(*gfxHead));
+    const s32 horizon = movtexList->geoId == MOVTEX_LLL_LAVA_FLOOR && attrLayout == MOVTEX_LAYOUT_NOCOLOR &&
+                        movtexList->vtx_count == 9 && Port_FeatureInt("enhancements.extend_lava_horizon", 0);
+    // The optional band adds one vertex load and sixteen triangles.
+    Gfx *gfxHead = horizon ? alloc_display_list(28 * sizeof(Gfx) + 16 * sizeof(Vtx)) : NULL;
+    Vtx *ring = gfxHead != NULL ? (Vtx *) (gfxHead + 28) : NULL;
+    if (gfxHead == NULL) {
+        gfxHead = alloc_display_list(11 * sizeof(*gfxHead));
+    }
     Gfx *gfx = gfxHead;
     s32 i;
 
@@ -841,6 +873,18 @@ Gfx *movtex_gen_list(s16 *movtexVerts, struct MovtexObject *movtexList, s8 attrL
     gLoadBlockTexture(gfx++, 32, 32, G_IM_FMT_RGBA, gMovtexIdToTexture[movtexList->textureId]);
     gSPVertex(gfx++, VIRTUAL_TO_PHYSICAL2(verts), movtexList->vtx_count, 0);
     gSPDisplayList(gfx++, movtexList->triDl);
+    if (ring != NULL) {
+        for (i = 0; i < 9; i++) {
+            if (verts[i].v.ob[0] != (1 - i % 3) * 8191 || verts[i].v.ob[1] != 0 ||
+                verts[i].v.ob[2] != (1 - i / 3) * 8192 || verts[i].v.tc[0] != verts[0].v.tc[0] + (i / 3) * 2048 ||
+                verts[i].v.tc[1] != verts[0].v.tc[1] + (i % 3) * 2048) {
+                break;
+            }
+        }
+        if (i == 9) {
+            gfx = draw_lava_horizon(gfx, verts, ring);
+        }
+    }
     gSPDisplayList(gfx++, movtexList->endDl);
     gSPEndDisplayList(gfx);
     return gfxHead;
