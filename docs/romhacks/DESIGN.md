@@ -227,6 +227,7 @@ To make another setting lockable, add it to `sDefs` in [Features.cpp](../../src/
 | `cheats.pause_exit_whenever` | `gCheats.PauseExitWhenever` | 0 |
 | `cheats.play_in_demo` | `gCheats.PlayInDemo` | 0 |
 | `enhancements.disable_draw_distance` | `gEnhancements.DisableDrawDistance` | 0 |
+| `enhancements.extend_lava_horizon` | `gEnhancements.ExtendLavaHorizon` | 0 |
 | `enhancements.disable_lod` | `gEnhancements.DisableLOD` | 0 |
 | `enhancements.disable_lakitu_cutscene` | `gEnhancements.DisableLakituCutscene` | 0 |
 | `enhancements.disable_peach_cutscene` | `gEnhancements.DisablePeachCutscene` | 0 |

@@ -56,6 +56,12 @@ void GhostshipMenu::AddMenuEnhancements() {
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Disables the draw distance, rendering all objects immediately."));
 
+    AddWidget(path, "Extend Lava Horizon", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_ENHANCEMENT("ExtendLavaHorizon"))
+        .RaceDisable(false)
+        .Options(
+            CheckboxOptions().Tooltip("Fades the lava into the distance outside Lethal Lava Land's playable area."));
+
     AddWidget(path, "Show Power Meter Always", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("AlwaysShowPowerMeter"))
         .RaceDisable(false)
