@@ -214,6 +214,10 @@ void GhostshipMenu::AddMenuEnhancements() {
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("The Lakitu will not appear when Mario reaches the bridge outside Peach's \n"
                                            "Castle. Also skips Bowser's message when Mario first enters the castle."));
+    AddWidget(path, "Metal Cap Prevents Fall Damage", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_ENHANCEMENT("MetalCapNoFallDamage"))
+        .RaceDisable(false)
+        .Options(CheckboxOptions().Tooltip("Mario takes no fall damage when wearing the Metal Cap."));
 
     path = { "Enhancements", "Fixes", SECTION_COLUMN_1 };
     AddSidebarEntry("Enhancements", path.sidebarName, 1);

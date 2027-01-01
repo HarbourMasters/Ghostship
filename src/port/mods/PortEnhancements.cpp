@@ -65,7 +65,9 @@ void PortEnhancements_Init() {
     // Register event listeners
     REGISTER_LISTENER(PlayerHealthChange, EVENT_PRIORITY_NORMAL, [](IEvent* event) {
         PlayerHealthChange* ev = (PlayerHealthChange*)event;
-        if (Port_FeatureInt("cheats.infinite_health", 0) == 0 || ev->health > 0) {
+        if ((Port_FeatureInt("cheats.infinite_health", 0) == 0 &&
+             (Port_FeatureInt("enhancements.metal_cap_no_fall_damage", 0) == 0 || !(ev->m->flags & MARIO_METAL_CAP))) ||
+            ev->health > 0) {
             return;
         }
 
