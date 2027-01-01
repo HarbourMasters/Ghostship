@@ -47,6 +47,7 @@ static const Def sDefs[] = {
     { "enhancements.disable_peach_cutscene", CVAR_ENHANCEMENT("DisablePeachCutscene"), Kind::Toggle, 0 },
     { "enhancements.select_all_stars", CVAR_ENHANCEMENT("SelectAllStars"), Kind::Toggle, 0 },
     { "enhancements.star_no_exit", CVAR_ENHANCEMENT("StarNoExit"), Kind::Toggle, 0 },
+    { "enhancements.metal_cap_no_fall_damage", CVAR_ENHANCEMENT("MetalCapNoFallDamage"), Kind::Toggle, 0 },
     { "enhancements.always_show_power_meter", CVAR_ENHANCEMENT("AlwaysShowPowerMeter"), Kind::Toggle, 0 },
     { "enhancements.mirrored_world", CVAR_ENHANCEMENT("Modes.MirroredWorld.Mode"), Kind::Int, 0 },
     { "enhancements.fix_koopa_race_music", CVAR_ENHANCEMENT("FixKoopaRaceMusic"), Kind::Toggle, 0 },
